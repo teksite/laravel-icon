@@ -7,13 +7,63 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Teksite\IconLaravel\Support\CacheManager;
+use Teksite\IconLaravel\Support\SvgSanitizer;
 
+/**
+ * Loads icon sets lazily and renders them.
+ *
+ * Cost model: nothing is read until an icon of a type is requested. Each type
+ * is read and decoded at most once per instance, and each icon is sanitized at
+ * most once, on first use. The instance holds no per-request state, so the
+ * singleton is safe under Octane; call flush() to pick up changed files in a
+ * long-running worker.
+ */
 class IconManager
 {
-    private const string IDENTIFIER_PATTERN = '/^[a-zA-Z0-9_-]+$/';
+    /**
+     * View used when no usable custom view is configured.
+     */
+    public const BUILTIN_VIEW = 'icon::svg';
 
-    protected array $config;
+    /**
+     * Default value of "component" in config; it is allowed to be missing.
+     */
+    private const LEGACY_VIEW        = 'components.icon';
+    private const IDENTIFIER_PATTERN = '/^[a-zA-Z0-9_-]+$/';
+
+    private const ATTRIBUTE_NAME_PATTERN = '/^[a-zA-Z_:][a-zA-Z0-9_:.-]*$/';
+
+    private const DEFAULT_MAX_FILE_BYTES = 2097152;
+
+    private const DEFAULT_MAX_ICON_BYTES = 32768;
+
+
+    /**
+     * Bump when the cached data layout or the filtering rules change.
+     */
+    private const CACHE_SCHEMA = 1;
+
+    /**
+     * Decoded and filtered icon sets, keyed by type. Filled lazily.
+     *
+     * @var array<string, array<string, string>>
+     */
     protected array $iconsByType = [];
+
+    /**
+     * Sanitized markup memo, keyed by type and name. False marks a rejected icon.
+     *
+     * @var array<string, array<string, string|false>>
+     */
+    protected array $markupByType = [];
+
+    /** @var array<string, mixed>|null */
+    protected ?array $settings = null;
+
+    protected ?string $componentView = null;
+
+    protected ?SvgSanitizer $sanitizer = null;
+
 
     /**
      * @throws FileNotFoundException
@@ -83,7 +133,7 @@ class IconManager
 
         if (File::exists($customPath)) return $customPath;
 
-        $defaultPath = __DIR__ . "/../resources/{$type}.json";
+        $defaultPath = __DIR__."/../resources/{$type}.json";
 
         if (File::exists($defaultPath)) return $defaultPath;
 
@@ -177,7 +227,7 @@ class IconManager
     {
         $defaultClass = "{$type}-icon";
 
-        $attributes['class'] = trim(($attributes['class'] ?? '') . ' ' . $defaultClass);
+        $attributes['class'] = trim(($attributes['class'] ?? '').' '.$defaultClass);
 
         $attributeString = $this->renderAttributes($attributes);
 
@@ -234,7 +284,7 @@ class IconManager
      */
     public function getIconNames(?string $type = null): array
     {
-        if ($type !== null)  return array_keys($this->iconsByType[$type] ?? []);
+        if ($type !== null) return array_keys($this->iconsByType[$type] ?? []);
 
         return array_map(
             static fn(array $icons): array => array_keys($icons),
@@ -247,7 +297,7 @@ class IconManager
      */
     public function hasIcon(string $name, string $type = 'outline'): bool
     {
-        if (!$this->isValidIdentifier($name) || !$this->isValidIdentifier($type))   return false;
+        if (!$this->isValidIdentifier($name) || !$this->isValidIdentifier($type)) return false;
 
         return isset($this->iconsByType[$type][$name]);
     }
