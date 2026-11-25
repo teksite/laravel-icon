@@ -66,13 +66,116 @@ class IconManager
 
 
     /**
-     * @throws FileNotFoundException
+     * Get an icon by name.
+     *
+     * With $render = false only the sanitized inner markup is returned.
      */
-    public function __construct()
+    public function getIcon(string $name, array $attributes = [], string $type = 'outline', bool $render = true): string
     {
-        $this->config = config('icon-setting', []);
-        $this->loadIcons();
+        $markup = $this->getMarkup($name, $type);
+
+        if ($markup === null) return $this->renderNotFoundIcon($name);
+
+
+        return $render ? $this->renderSvg($markup, $attributes, $type) : $markup;
     }
+
+    /**
+     * Get the sanitized inner markup of an icon, or null when it is unknown or rejected.
+     */
+    public function getMarkup(string $name, string $type = 'outline'): null|string
+    {
+        $known = $this->markupByType[$type][$name] ?? null;
+
+        if ($known !== null) return $known === false ? null : $known;
+
+        $raw = $this->icons($type)[$name] ?? null;
+
+        if ($raw === null) return null;
+
+        $markup = $this->setting('security', 'sanitize', true)
+            ? $this->sanitizer()->sanitize($raw, $this->maxIconBytes())
+            : trim($raw);
+
+        if ($markup === null) {
+            Log::warning('Icon markup was rejected by the sanitizer.', ['type' => $type, 'icon' => $name]);
+        }
+
+        $this->markupByType[$type][$name] = $markup ;
+
+        return $markup;
+    }
+
+
+    /**
+     * Check whether an icon exists and is usable.
+     */
+    public function hasIcon(string $name, string $type = 'outline'): bool
+    {
+        return $this->getMarkup($name, $type) !== null;
+    }
+
+
+    protected function sanitizer(): SvgSanitizer
+    {
+        return $this->sanitizer ??= new SvgSanitizer();
+    }
+
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function settings(): array
+    {
+        return $this->settings ??= (array)config('icon-setting', []);
+    }
+
+    protected function setting(string $group, string $key, mixed $default): mixed
+    {
+        $values = $this->settings()[$group] ?? null;
+
+        return is_array($values) && array_key_exists($key, $values) ? $values[$key] : $default;
+    }
+
+
+    /*
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     *
+     * */
 
     /**
      * Load icons from configured paths or package defaults.
@@ -184,24 +287,6 @@ class IconManager
         return $filtered;
     }
 
-    /**
-     * Get an icon by name.
-     */
-    public function getIcon(string $name, array $attributes = [], string $type = 'outline', bool $render = true): string
-    {
-        if (!$this->isValidIdentifier($name) || !$this->isValidIdentifier($type)) {
-            return $this->renderNotFoundIcon($name);
-        }
-
-        $iconPath = $this->iconsByType[$type][$name] ?? null;
-
-        if ($iconPath === null) return $this->renderNotFoundIcon($name);
-
-
-        return $render
-            ? $this->renderSvg($iconPath, $attributes, $type)
-            : $iconPath;
-    }
 
     /**
      * Get all available icons.
@@ -292,15 +377,6 @@ class IconManager
         );
     }
 
-    /**
-     * Check whether an icon exists.
-     */
-    public function hasIcon(string $name, string $type = 'outline'): bool
-    {
-        if (!$this->isValidIdentifier($name) || !$this->isValidIdentifier($type)) return false;
-
-        return isset($this->iconsByType[$type][$name]);
-    }
 
     /**
      * Check whether a value is a valid icon identifier.
