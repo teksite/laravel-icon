@@ -6,6 +6,7 @@ use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\View;
 use JsonException;
 use Teksite\IconLaravel\Support\CacheManager;
 use Teksite\IconLaravel\Support\SvgSanitizer;
@@ -243,27 +244,32 @@ class IconManager
         return $this->filterIcons($decoded);
     }
 
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
+
+    /**
+     * Keep only entries with a valid name and a non-empty markup string within the size limit.
+     *
+     * @param array<int|string, mixed> $icons
+     * @return array<string, string>
+     */
+    protected function filterIcons(array $icons): array
+    {
+        $maxBytes = $this->maxIconBytes();
+        $filtered = [];
+
+        foreach ($icons as $name => $markup) {
+            $name = (string)$name;
+
+            if (!is_string($markup) || !$this->isValidIdentifier($name)) continue;
+
+            if (strlen($markup) > $maxBytes || trim($markup) === '') continue;
+
+            $filtered[$name] = $markup;
+        }
+
+        return $filtered;
+    }
+
+
     protected function sanitizer(): SvgSanitizer
     {
         return $this->sanitizer ??= new SvgSanitizer();
@@ -310,7 +316,6 @@ class IconManager
 
         foreach (array_keys($paths) as $type) {
             $type = (string)$type;
-
             if ($this->isValidIdentifier($type)) $types[] = $type;
         }
 
@@ -381,9 +386,8 @@ class IconManager
      */
     protected function renderNotFoundIcon(string $name): string
     {
-        if (! config('app.debug', false)) {
-            return '';
-        }
+        if (!config('app.debug', false)) return '';
+
 
         $name = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -422,13 +426,50 @@ class IconManager
         return null;
     }
 
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
-    /**/
+
+    /**
+     * Get icon names of one type, or names grouped by type when no type is given.
+     *
+     * @return array<int|string, mixed>
+     */
+    public function getIconNames(?string $type = null): array
+    {
+        if ($type !== null) return array_map('strval', array_keys($this->icons($type)));
+
+        $names = [];
+
+        foreach ($this->types() as $configuredType) {
+            $names[$configuredType] = array_map('strval', array_keys($this->icons($configuredType)));
+        }
+
+        return $names;
+    }
+
+    /**
+     * Get the view that renders <x-icon>: the configured one if it exists, otherwise the built-in view.
+     */
+    public function componentView(): string
+    {
+        if ($this->componentView !== null) return $this->componentView;
+
+        $configured = $this->settings()['component'] ?? null;
+        $view = self::BUILTIN_VIEW;
+
+        if (is_string($configured) && $configured !== '' && $configured !== self::BUILTIN_VIEW) {
+            if (View::exists($configured)) {
+                $view = $configured;
+            } elseif ($configured !== self::LEGACY_VIEW) {
+                Log::warning('Icon component view does not exist; the built-in view is used.', ['view' => $configured]);
+            }
+        }
+        return $this->componentView = $view;
+    }
+
+
+
+    /* -------------------------------------------------- */
+    /*                   Cache Methods                    */
+    /* -------------------------------------------------- */
 
 
     protected function cacheKeyFor(string $type, string $file, int $modified, int $size): string
@@ -451,171 +492,4 @@ class IconManager
         $this->settings = null;
         $this->componentView = null;
     }
-
-
-
-    /*
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     *
-     * */
-
-    /**
-     * Load icons from configured paths or package defaults.
-     *
-     * @throws FileNotFoundException
-     */
-    protected function loadIcons(): void
-    {
-        if (!CacheManager::isCacheEnabled()) {
-            $this->getIconList();
-            return;
-        }
-
-        $this->iconsByType = Cache::remember(CacheManager::cacheKey(), CacheManager::getCacheTTL(), function (): array {
-            $this->getIconList();
-            return $this->iconsByType;
-        });
-    }
-
-    /**
-     * Load icon lists from configured paths.
-     *
-     * Custom paths have priority over package default resources.
-     *
-     * @throws FileNotFoundException
-     */
-    protected function getIconList(): void
-    {
-        $paths = $this->config['path'] ?? [];
-
-        if (empty($paths)) return;
-
-        foreach ($paths as $type => $path) {
-            if (!$this->isValidIdentifier($type)) continue;
-
-            if (!is_string($path) || trim($path) === '') continue;
-
-            $filePath = $this->resolveIconFilePath($type, $path);
-
-            if ($filePath === null) continue;
-
-            $icons = $this->loadJsonFile($filePath);
-
-            if ($icons === null) continue;
-
-            $this->iconsByType[$type] = $this->filterIcons($icons);
-        }
-    }
-
-    /**
-     * Resolve the icon JSON file.
-     *
-     * Custom configured paths take priority over package resources.
-     */
-    protected function resolveIconFilePath(string $type, string $customPath): ?string
-    {
-        $customPath = trim($customPath);
-
-        if (File::exists($customPath)) return $customPath;
-
-        $defaultPath = __DIR__."/../resources/{$type}.json";
-
-        if (File::exists($defaultPath)) return $defaultPath;
-
-        return null;
-    }
-
-    /**
-     * Load and decode an icon JSON file.
-     *
-     * @throws FileNotFoundException
-     */
-    protected function loadJsonFile(string $filePath): ?array
-    {
-        try {
-            $content = File::get($filePath);
-            $icons = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
-
-        } catch (\JsonException $exception) {
-            Log::error('Failed to decode icon JSON.', [
-                'path'  => $filePath,
-                'error' => $exception->getMessage(),
-            ]);
-            return null;
-        }
-
-        if (!is_array($icons)) {
-            Log::warning('Icon JSON must contain an object/array.', [
-                'path' => $filePath,
-            ]);
-            return null;
-        }
-        return $icons;
-    }
-
-    /**
-     * Keep only valid icon definitions.
-     */
-    protected function filterIcons(array $icons): array
-    {
-        $filtered = [];
-
-        foreach ($icons as $name => $path) {
-            if (!is_string($name) || !$this->isValidIdentifier($name) || !is_string($path) || trim($path) === '') {
-                continue;
-            }
-            $filtered[$name] = $path;
-        }
-        return $filtered;
-    }
-
-
-
-    /**
-     * Get all available icon names.
-     */
-    public function getIconNames(?string $type = null): array
-    {
-        if ($type !== null) return array_keys($this->iconsByType[$type] ?? []);
-
-        return array_map(
-            static fn(array $icons): array => array_keys($icons),
-            $this->iconsByType
-        );
-    }
-
 }
