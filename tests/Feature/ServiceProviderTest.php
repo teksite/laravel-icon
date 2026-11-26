@@ -27,6 +27,30 @@ class ServiceProviderTest extends TestCase
         $this->assertSame('svg_icons.icons', config('icon-setting.cache.key'));
     }
 
+    public function test_the_default_config_does_not_contain_absolute_paths_so_it_can_be_cached(): void
+    {
+        $this->assertSame(['solid' => null, 'outline' => null], config('icon-setting.path'));
+        $this->assertTrue(config('icon-setting.security.sanitize'));
+        $this->assertSame(2097152, config('icon-setting.security.max_file_size'));
+        $this->assertSame(32768, config('icon-setting.security.max_icon_size'));
+    }
+
+    public function test_the_built_in_view_is_registered_under_the_icon_namespace(): void
+    {
+        $this->assertTrue(view()->exists('icon::svg'));
+    }
+
+    public function test_the_per_type_and_view_publish_tags_exist(): void
+    {
+        $outline = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-outline');
+        $solid = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-solid');
+        $views = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-views');
+
+        $this->assertContains(public_path('vendor/icons/outline.json'), array_values($outline));
+        $this->assertContains(public_path('vendor/icons/solid.json'), array_values($solid));
+        $this->assertContains(resource_path('views/vendor/icon'), array_values($views));
+    }
+
     public function test_icon_manager_is_registered_as_a_shared_singleton(): void
     {
         $first  = $this->app->make(IconManager::class);

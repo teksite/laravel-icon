@@ -86,7 +86,7 @@ class IconManager
     /**
      * Get the sanitized inner markup of an icon, or null when it is unknown or rejected.
      */
-    public function getMarkup(string $name, string $type = 'outline'): null|string
+    public function getMarkup(string $name, string $type = 'outline'): bool|null|string
     {
         $known = $this->markupByType[$type][$name] ?? null;
 
@@ -104,7 +104,7 @@ class IconManager
             Log::warning('Icon markup was rejected by the sanitizer.', ['type' => $type, 'icon' => $name]);
         }
 
-        $this->markupByType[$type][$name] = $markup;
+        $this->markupByType[$type][$name] = $markup ?? false;
 
         return $markup;
     }

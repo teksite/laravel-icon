@@ -28,13 +28,25 @@ class IconBladeComponentTest extends TestCase
         $this->assertStringContainsString('<path', $html);
     }
 
-    public function test_it_falls_back_to_the_inline_template_and_logs_when_the_configured_view_is_missing(): void
+    public function test_it_uses_the_built_in_view_without_logging_when_the_default_view_is_not_published(): void
     {
         Log::spy();
 
         $html = Blade::render('<x-icon icon="arrow-down" />');
 
-        Log::shouldHaveReceived('error')->once();
+        Log::shouldNotHaveReceived('error');
+        Log::shouldNotHaveReceived('warning');
+        $this->assertStringContainsString('<svg', $html);
+    }
+
+    public function test_it_falls_back_to_the_built_in_view_and_warns_once_when_a_custom_view_is_missing(): void
+    {
+        Log::spy();
+        Config::set('icon-setting.component', 'does.not.exist');
+
+        $html = Blade::render('<x-icon icon="arrow-down" /><x-icon icon="arrow-up" />');
+
+        Log::shouldHaveReceived('warning')->once();
         $this->assertStringContainsString('<svg', $html);
     }
 
