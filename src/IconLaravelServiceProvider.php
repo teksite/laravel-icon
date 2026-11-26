@@ -60,6 +60,10 @@ class IconLaravelServiceProvider extends ServiceProvider
             __DIR__.'/config/icon-setting.php' => config_path('icon-setting.php'),
         ], ['icon', 'icon-setting']);
 
+        $this->publishes([
+            __DIR__.'/resources/icon-picker.min.js' => public_path('vendor/icons/icon-picker.js'),
+        ], ['icon', 'icon-js']);
+
 
         $this->publishes([
             __DIR__.'/resources/outline.json' => public_path('vendor/icons/outline.json'),
@@ -76,9 +80,9 @@ class IconLaravelServiceProvider extends ServiceProvider
 
 
         $this->publishes([
-            __DIR__.'/resources/icon-picker.js' => public_path('vendor/icons/icon-picker.js'),
-            __DIR__.'/resources/outline.json'   => public_path('vendor/icons/outline.json'),
-            __DIR__.'/resources/solid.json'     => public_path('vendor/icons/solid.json'),
+            __DIR__.'/resources/icon-picker.min.js' => public_path('vendor/icons/icon-picker.js'),
+            __DIR__.'/resources/outline.json'       => public_path('vendor/icons/outline.json'),
+            __DIR__.'/resources/solid.json'         => public_path('vendor/icons/solid.json'),
         ], ['icon', 'icon-assets', 'icons-picker']);
 
         $this->publishes([
