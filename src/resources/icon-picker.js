@@ -29,7 +29,7 @@ const ALLOWED_TAGS = new Set([
 ]);
 
 const ALLOWED_ATTRIBUTES = new Set([
-    "d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points",
+    "d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points", "style",
     "transform", "id", "class", "fill", "fill-rule", "fill-opacity", "clip-rule", "clip-path", "mask",
     "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
     "stroke-dasharray", "stroke-dashoffset", "stroke-opacity", "vector-effect", "opacity", "offset", "stop-color",
@@ -241,7 +241,7 @@ function copyAttributes(original, svg, iconName) {
         if (name === "data-icon" || name === "data-type") continue;
 
         // Event handlers and inline styles are never copied onto the generated element.
-        if (name.startsWith("on") || name === "style") continue;
+        if (name.startsWith("on")) continue;
 
         try {
             svg.setAttribute(name, attr.value);
