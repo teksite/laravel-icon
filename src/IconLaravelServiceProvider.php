@@ -43,7 +43,6 @@ class IconLaravelServiceProvider extends ServiceProvider
     private function registerSingletons(): void
     {
         $this->app->singleton(IconManager::class);
-
     }
 
     private function bootViews(): void
@@ -68,22 +67,13 @@ class IconLaravelServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/resources/outline.json' => public_path('vendor/icons/outline.json'),
             __DIR__.'/resources/solid.json'   => public_path('vendor/icons/solid.json'),
-        ], ['icon', 'icon-assets', 'icons-list']);
-
-        $this->publishes([
-            __DIR__.'/resources/outline.json' => public_path('vendor/icons/outline.json'),
-        ], ['icons-outline']);
-
-        $this->publishes([
-            __DIR__.'/resources/solid.json' => public_path('vendor/icons/solid.json'),
-        ], ['icons-solid']);
-
+        ], ['icon', 'icons-list']);
 
         $this->publishes([
             __DIR__.'/resources/icon-picker.min.js' => public_path('vendor/icons/icon-picker.js'),
             __DIR__.'/resources/outline.json'       => public_path('vendor/icons/outline.json'),
             __DIR__.'/resources/solid.json'         => public_path('vendor/icons/solid.json'),
-        ], ['icon', 'icon-assets', 'icons-picker']);
+        ], ['icon', 'icon-assets']);
 
         $this->publishes([
             __DIR__.'/resources/views' => resource_path('views/vendor/icon'),
