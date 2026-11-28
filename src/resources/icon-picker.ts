@@ -7,11 +7,12 @@ export type IconMap = Record<string, string>;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ICON_SELECTOR = "i.tkicon";
 const MAX_MARKUP_LENGTH = 32768;
-// Icons are a few levels deep at most; the limit stops hostile nesting.
 const MAX_DEPTH = 16;
 const DEFAULT_SIZE = "24";
 
-/** Attributes added to the generated <svg> unless the author already set them. */
+/**
+ * Attributes added to the generated <svg> unless the author already set them.
+ */
 const DEFAULT_ATTRIBUTES: ReadonlyArray<readonly [string, string]> = [
     ["viewBox", "0 0 24 24"],
     ["stroke-width", "1"],
@@ -30,12 +31,10 @@ const words = (list: string): ReadonlySet<string> => new Set(list.split(" "));
  * Allowlists used when icon markup is turned into DOM nodes. They mirror the
  * server-side sanitizer: anything not listed here is rejected, not repaired.
  */
-const ALLOWED_TAGS = words(
-    "path circle ellipse rect line polyline polygon g defs clipPath mask linearGradient radialGradient stop"
-);
+const ALLOWED_TAGS = words("path circle ellipse rect line polyline polygon g defs clipPath mask linearGradient radialGradient stop");
 
 const ALLOWED_ATTRIBUTES = words(
-    "d cx cy r rx ry x y x1 y1 x2 y2 width height points style transform id class " +
+    "d cx cy r rx ry x y x1 y1 x2 y2 width height points transform id class " +
     "fill fill-rule fill-opacity clip-rule clip-path mask stroke stroke-width stroke-linecap " +
     "stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset stroke-opacity " +
     "vector-effect opacity offset stop-color stop-opacity gradientUnits gradientTransform " +
@@ -195,7 +194,6 @@ function setDefault(element: Element, name: string, value: string): void {
 
 function copyAttributes(original: HTMLElement, svg: SVGSVGElement, iconName: string): void {
     for (const {name, value} of original.attributes) {
-        // Event handlers must never reach the generated element.
         if (name === "data-icon" || name === "data-type" || name.startsWith("on")) continue;
 
         try {
