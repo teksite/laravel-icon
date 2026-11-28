@@ -74,7 +74,7 @@ class IconManager
      *
      * With $render = false only the sanitized inner markup is returned.
      */
-    public function getIcon(string $name, array $attributes = [], string $type = 'outline', bool $render = true): null|string
+    public function getIcon(string $name, array $attributes = [], string $type = 'outline', bool $render = true): ?string
     {
         $markup = $this->getMarkup($name, $type);
 
@@ -86,7 +86,7 @@ class IconManager
     /**
      * Get the sanitized inner markup of an icon, or null when it is unknown or rejected.
      */
-    public function getMarkup(string $name, string $type = 'outline'): bool|null|string
+    public function getMarkup(string $name, string $type = 'outline'): ?string
     {
         $known = $this->markupByType[$type][$name] ?? null;
 
