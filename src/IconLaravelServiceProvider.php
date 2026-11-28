@@ -55,29 +55,33 @@ class IconLaravelServiceProvider extends ServiceProvider
 
     private function publish(): void
     {
+        // Configuration
         $this->publishes([
             __DIR__.'/config/icon-setting.php' => config_path('icon-setting.php'),
         ], ['icon', 'icon-setting']);
 
+        // Icon Picker JavaScript
         $this->publishes([
             __DIR__.'/resources/icon-picker.min.js' => public_path('vendor/icons/icon-picker.js'),
         ], ['icon', 'icon-js']);
 
-
+        // Icon JSON collections
         $this->publishes([
             __DIR__.'/resources/outline.json' => public_path('vendor/icons/outline.json'),
             __DIR__.'/resources/solid.json'   => public_path('vendor/icons/solid.json'),
         ], ['icon', 'icons-list']);
 
+        // All frontend assets (JavaScript + JSON)
         $this->publishes([
             __DIR__.'/resources/icon-picker.min.js' => public_path('vendor/icons/icon-picker.js'),
             __DIR__.'/resources/outline.json'       => public_path('vendor/icons/outline.json'),
             __DIR__.'/resources/solid.json'         => public_path('vendor/icons/solid.json'),
         ], ['icon', 'icon-assets']);
 
+        // Views
         $this->publishes([
             __DIR__.'/resources/views' => resource_path('views/vendor/icon'),
-        ], ['icon-views']);
+        ], ['icon', 'icon-views']);
 
     }
 }

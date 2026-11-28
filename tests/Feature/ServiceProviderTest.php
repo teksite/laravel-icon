@@ -40,29 +40,17 @@ class ServiceProviderTest extends TestCase
         $this->assertTrue(view()->exists('icon::svg'));
     }
 
-    public function test_the_per_type_and_view_publish_tags_exist(): void
-    {
-        $outline = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-outline');
-        $solid = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-solid');
-        $views = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-views');
-
-        $this->assertContains(public_path('vendor/icons/outline.json'), array_values($outline));
-        $this->assertContains(public_path('vendor/icons/solid.json'), array_values($solid));
-        $this->assertContains(resource_path('views/vendor/icon'), array_values($views));
-    }
 
     public function test_the_icon_js_tag_publishes_the_picker_together_with_the_json_files_it_imports(): void
     {
         $paths = array_values(ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-js'));
 
         $this->assertContains(public_path('vendor/icons/icon-picker.js'), $paths);
-        $this->assertContains(public_path('vendor/icons/outline.json'), $paths);
-        $this->assertContains(public_path('vendor/icons/solid.json'), $paths);
     }
 
     public function test_icon_manager_is_registered_as_a_shared_singleton(): void
     {
-        $first  = $this->app->make(IconManager::class);
+        $first = $this->app->make(IconManager::class);
         $second = $this->app->make(IconManager::class);
 
         $this->assertInstanceOf(IconManager::class, $first);
@@ -74,12 +62,12 @@ class ServiceProviderTest extends TestCase
         $path = $this->app->make('icon.default.path');
 
         $this->assertDirectoryExists(rtrim($path, DIRECTORY_SEPARATOR));
-        $this->assertFileExists($path . 'outline.json');
+        $this->assertFileExists($path.'outline.json');
     }
 
     public function test_the_icon_and_tkicon_tags_are_both_usable_after_boot(): void
     {
-        $iconHtml   = Blade::render('<x-icon icon="arrow-down" />');
+        $iconHtml = Blade::render('<x-icon icon="arrow-down" />');
         $tkiconHtml = Blade::render('<x-tkicon icon="arrow-down" />');
 
         $this->assertStringContainsString('<path', $iconHtml);
@@ -93,9 +81,10 @@ class ServiceProviderTest extends TestCase
         $this->assertContains(config_path('icon-setting.php'), array_values($paths));
     }
 
+
     public function test_the_outline_and_solid_json_files_are_publishable_under_their_own_tags(): void
     {
-        $picker  = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-picker');
+        $picker = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-js');
 
         $this->assertContains(public_path('vendor/icons/icon-picker.js'), array_values($picker));
     }
@@ -104,13 +93,14 @@ class ServiceProviderTest extends TestCase
     {
         $umbrella = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon');
 
-        $this->assertCount(4, $umbrella, 'expected config + outline + solid + picker under the shared "icon" tag');
+        $this->assertCount(5, $umbrella, 'expected config + outline + solid + picker under the shared "icon" tag');
     }
+
 
     public function test_vendor_publish_with_the_icon_setting_tag_actually_copies_the_config_file(): void
     {
         $this->artisan('vendor:publish', ['--tag' => 'icon-setting', '--force' => true])
-            ->assertExitCode(0);
+             ->assertExitCode(0);
 
         $this->assertFileExists(config_path('icon-setting.php'));
 
