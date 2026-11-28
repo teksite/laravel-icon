@@ -2,19 +2,22 @@ name: Tests
 
 on:
   push:
-    branches: ['**']
-    tags-ignore: ['**']
+    branches-ignore: ['v[0-9]*', '[0-9]*.x', 'main']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Do not cancel a running test when a later push (without the "start test"
+# prefix) arrives on the same branch; those pushes skip every job.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   phpunit:
+    # Runs only when the head commit message starts with "start test",
+    # or when the workflow is started manually.
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'start test')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,6 +35,8 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
 
+      # A library must not commit composer.lock: dependencies are resolved per
+      # PHP version, so PHP 8.3 gets Symfony 7.x and PHP 8.4 can get Symfony 8.x.
       - name: Install dependencies
         run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
 
@@ -47,6 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The pnpm version is read from the "packageManager" field in package.json.
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
