@@ -8,16 +8,12 @@ on:
 permissions:
   contents: read
 
-# Do not cancel a running test when a later push (without the "start test"
-# prefix) arrives on the same branch; those pushes skip every job.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   phpunit:
-    # Runs only when the head commit message starts with "start test",
-    # or when the workflow is started manually.
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'start test')
     runs-on: ubuntu-latest
     timeout-minutes: 15
