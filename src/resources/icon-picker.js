@@ -17,11 +17,9 @@ const ICON_SETS = {
   solid: solidJson
 };
 const words = (list) => new Set(list.split(" "));
-const ALLOWED_TAGS = words(
-  "path circle ellipse rect line polyline polygon g defs clipPath mask linearGradient radialGradient stop"
-);
+const ALLOWED_TAGS = words("path circle ellipse rect line polyline polygon g defs clipPath mask linearGradient radialGradient stop");
 const ALLOWED_ATTRIBUTES = words(
-  "d cx cy r rx ry x y x1 y1 x2 y2 width height points style transform id class fill fill-rule fill-opacity clip-rule clip-path mask stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset stroke-opacity vector-effect opacity offset stop-color stop-opacity gradientUnits gradientTransform fx fy clipPathUnits maskUnits"
+  "d cx cy r rx ry x y x1 y1 x2 y2 width height points transform id class fill fill-rule fill-opacity clip-rule clip-path mask stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset stroke-opacity vector-effect opacity offset stop-color stop-opacity gradientUnits gradientTransform fx fy clipPathUnits maskUnits"
 );
 const SAFE_VALUE = /^[A-Za-z0-9\s.,\-+#()%_]*$/;
 const FUNCTION_CALL = /([A-Za-z]*)\(([^)]*)\)?/g;
