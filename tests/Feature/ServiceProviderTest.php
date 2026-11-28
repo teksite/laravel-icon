@@ -51,6 +51,15 @@ class ServiceProviderTest extends TestCase
         $this->assertContains(resource_path('views/vendor/icon'), array_values($views));
     }
 
+    public function test_the_icon_js_tag_publishes_the_picker_together_with_the_json_files_it_imports(): void
+    {
+        $paths = array_values(ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-js'));
+
+        $this->assertContains(public_path('vendor/icons/icon-picker.js'), $paths);
+        $this->assertContains(public_path('vendor/icons/outline.json'), $paths);
+        $this->assertContains(public_path('vendor/icons/solid.json'), $paths);
+    }
+
     public function test_icon_manager_is_registered_as_a_shared_singleton(): void
     {
         $first  = $this->app->make(IconManager::class);
