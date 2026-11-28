@@ -24,6 +24,14 @@ class TekIconBladeComponentTest extends TestCase
         $this->assertStringContainsString('<path', $html);
     }
 
+    public function test_attributes_are_separated_by_whitespace(): void
+    {
+        $html = Blade::render('<x-tkicon icon="arrow-down" />');
+
+        $this->assertMatchesRegularExpression('/class="[^"]*" data-icon="arrow-down"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/"[a-zA-Z-]+="/', $html);
+    }
+
     public function test_solid_type_uses_the_solid_default_class(): void
     {
         $html = Blade::render('<x-tkicon icon="arrow-down" type="solid" />');

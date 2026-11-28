@@ -27,9 +27,30 @@ class ServiceProviderTest extends TestCase
         $this->assertSame('svg_icons.icons', config('icon-setting.cache.key'));
     }
 
+    public function test_the_default_config_does_not_contain_absolute_paths_so_it_can_be_cached(): void
+    {
+        $this->assertSame(['solid' => null, 'outline' => null], config('icon-setting.path'));
+        $this->assertTrue(config('icon-setting.security.sanitize'));
+        $this->assertSame(2097152, config('icon-setting.security.max_file_size'));
+        $this->assertSame(32768, config('icon-setting.security.max_icon_size'));
+    }
+
+    public function test_the_built_in_view_is_registered_under_the_icon_namespace(): void
+    {
+        $this->assertTrue(view()->exists('icon::svg'));
+    }
+
+
+    public function test_the_icon_js_tag_publishes_the_picker_together_with_the_json_files_it_imports(): void
+    {
+        $paths = array_values(ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-js'));
+
+        $this->assertContains(public_path('vendor/icons/icon-picker.js'), $paths);
+    }
+
     public function test_icon_manager_is_registered_as_a_shared_singleton(): void
     {
-        $first  = $this->app->make(IconManager::class);
+        $first = $this->app->make(IconManager::class);
         $second = $this->app->make(IconManager::class);
 
         $this->assertInstanceOf(IconManager::class, $first);
@@ -41,12 +62,12 @@ class ServiceProviderTest extends TestCase
         $path = $this->app->make('icon.default.path');
 
         $this->assertDirectoryExists(rtrim($path, DIRECTORY_SEPARATOR));
-        $this->assertFileExists($path . 'outline.json');
+        $this->assertFileExists($path.'outline.json');
     }
 
     public function test_the_icon_and_tkicon_tags_are_both_usable_after_boot(): void
     {
-        $iconHtml   = Blade::render('<x-icon icon="arrow-down" />');
+        $iconHtml = Blade::render('<x-icon icon="arrow-down" />');
         $tkiconHtml = Blade::render('<x-tkicon icon="arrow-down" />');
 
         $this->assertStringContainsString('<path', $iconHtml);
@@ -60,9 +81,10 @@ class ServiceProviderTest extends TestCase
         $this->assertContains(config_path('icon-setting.php'), array_values($paths));
     }
 
+
     public function test_the_outline_and_solid_json_files_are_publishable_under_their_own_tags(): void
     {
-        $picker  = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icons-picker');
+        $picker = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon-js');
 
         $this->assertContains(public_path('vendor/icons/icon-picker.js'), array_values($picker));
     }
@@ -71,13 +93,14 @@ class ServiceProviderTest extends TestCase
     {
         $umbrella = ServiceProvider::pathsToPublish(IconLaravelServiceProvider::class, 'icon');
 
-        $this->assertCount(4, $umbrella, 'expected config + outline + solid + picker under the shared "icon" tag');
+        $this->assertCount(5, $umbrella, 'expected config + outline + solid + picker under the shared "icon" tag');
     }
+
 
     public function test_vendor_publish_with_the_icon_setting_tag_actually_copies_the_config_file(): void
     {
         $this->artisan('vendor:publish', ['--tag' => 'icon-setting', '--force' => true])
-            ->assertExitCode(0);
+             ->assertExitCode(0);
 
         $this->assertFileExists(config_path('icon-setting.php'));
 

@@ -1,6 +1,7 @@
 {
     "name": "teksite/icon-laravel",
     "description": "This package is a simple and tiny SVG icons font laravel",
+    "homepage": "https://github.com/teksite/laravel-icon",
     "authors": [
         {
             "name": "Sina Zangiband",
@@ -16,8 +17,7 @@
         "blade-components",
         "icon-library"
     ],
-    "minimum-stability": "dev",
-    "prefer-stable": true,
+    "minimum-stability": "stable",
     "license": "MIT",
     "type": "library",
     "autoload": {
@@ -38,7 +38,6 @@
         "orchestra/testbench": "^11.0",
         "phpunit/phpunit": "^11.5|^12.5"
     },
-
     "extra": {
         "laravel": {
             "providers": [
@@ -54,5 +53,9 @@
     },
     "config": {
         "sort-packages": true
+    },
+    "support": {
+        "issues": "https://github.com/teksite/laravel-icon/issues",
+        "source": "https://github.com/teksite/laravel-icon"
     }
 }
